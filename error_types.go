@@ -201,7 +201,15 @@ func (p *ProviderError) Error() string {
 	sb.Grow(17 + len(message))
 
 	sb.WriteString("provider error: ")
-	sb.WriteString(message)
+
+	if message == "" {
+		var buf [20]byte
+
+		sb.WriteString("code ")
+		sb.Write(strconv.AppendInt(buf[:0], p.Code, 10))
+	} else {
+		sb.WriteString(message)
+	}
 
 	return sb.String()
 }
@@ -325,4 +333,3 @@ func IsValidErrorType(errorType string) (ErrorType, bool) {
 
 	return "", false
 }
-
