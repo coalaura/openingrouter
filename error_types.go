@@ -202,13 +202,19 @@ func (p *ProviderError) Error() string {
 
 	sb.WriteString("provider error: ")
 
-	if message == "" {
+	if message != "" {
+		sb.WriteString(message)
+	}
+
+	if message == "" || message == "Provider returned error" {
 		var buf [20]byte
+
+		if message == "Provider returned error" {
+			sb.WriteRune(' ')
+		}
 
 		sb.WriteString("code ")
 		sb.Write(strconv.AppendInt(buf[:0], p.Code, 10))
-	} else {
-		sb.WriteString(message)
 	}
 
 	return sb.String()
