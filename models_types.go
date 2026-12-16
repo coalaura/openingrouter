@@ -36,25 +36,51 @@ type ModelEndpoints struct {
 
 // ModelEndpoint represents a single provider endpoint serving a model.
 type ModelEndpoint struct {
-	Name                    string                   `json:"name"`
-	ModelID                 string                   `json:"model_id"`
-	ModelName               string                   `json:"model_name"`
-	ContextLength           int                      `json:"context_length"`
-	Pricing                 ModelPricing             `json:"pricing"`
-	ProviderName            string                   `json:"provider_name"`
-	Tag                     string                   `json:"tag"`
-	Quantization            Quantization             `json:"quantization"`
-	MaxCompletionTokens     *int                     `json:"max_completion_tokens"`
-	MaxPromptTokens         *int                     `json:"max_prompt_tokens"`
-	SupportedParameters     []Parameter              `json:"supported_parameters"`
-	Status                  int                      `json:"status"`
-	UptimeLast30m           *float64                 `json:"uptime_last_30m"`
-	UptimeLast5m            *float64                 `json:"uptime_last_5m"`
-	UptimeLast1d            *float64                 `json:"uptime_last_1d"`
-	SupportsImplicitCaching bool                     `json:"supports_implicit_caching"`
-	SupportsVoiceCloning    bool                     `json:"supports_voice_cloning"`
-	LatencyLast30m          *EndpointLatencyStats    `json:"latency_last_30m"`
-	ThroughputLast30m       *EndpointThroughputStats `json:"throughput_last_30m"`
+	Name                    string                                               `json:"name"`
+	ModelID                 string                                               `json:"model_id"`
+	ModelName               string                                               `json:"model_name"`
+	ContextLength           int                                                  `json:"context_length"`
+	Pricing                 ModelPricing                                         `json:"pricing"`
+	ProviderName            string                                               `json:"provider_name"`
+	Tag                     string                                               `json:"tag"`
+	Quantization            Quantization                                         `json:"quantization"`
+	MaxCompletionTokens     *int                                                 `json:"max_completion_tokens"`
+	MaxPromptTokens         *int                                                 `json:"max_prompt_tokens"`
+	SupportedParameters     []Parameter                                          `json:"supported_parameters"`
+	Status                  int                                                  `json:"status"`
+	UptimeLast30m           *float64                                             `json:"uptime_last_30m"`
+	UptimeLast5m            *float64                                             `json:"uptime_last_5m"`
+	UptimeLast1d            *float64                                             `json:"uptime_last_1d"`
+	SupportsImplicitCaching bool                                                 `json:"supports_implicit_caching"`
+	SupportsVoiceCloning    bool                                                 `json:"supports_voice_cloning"`
+	LatencyLast30m          *EndpointLatencyStats                                `json:"latency_last_30m"`
+	ThroughputLast30m       *EndpointThroughputStats                             `json:"throughput_last_30m"`
+	PerfLast30mByWorkload   map[PerformanceWorkloadType]EndpointPerformanceStats `json:"perf_last_30m_by_workload,omitzero"`
+}
+
+// PerformanceWorkloadType identifies the kind of request an endpoint served.
+type PerformanceWorkloadType string
+
+const (
+	WorkloadType3DGeneration    PerformanceWorkloadType = "3d_generation"
+	WorkloadTypeDecisions       PerformanceWorkloadType = "decisions"
+	WorkloadTypeEmbeddings      PerformanceWorkloadType = "embeddings"
+	WorkloadTypeExtractions     PerformanceWorkloadType = "extractions"
+	WorkloadTypeImageGeneration PerformanceWorkloadType = "image_generation"
+	WorkloadTypeRerank          PerformanceWorkloadType = "rerank"
+	WorkloadTypeSTT             PerformanceWorkloadType = "stt"
+	WorkloadTypeTextGeneration  PerformanceWorkloadType = "text_generation"
+	WorkloadTypeTTS             PerformanceWorkloadType = "tts"
+	WorkloadTypeVideoGeneration PerformanceWorkloadType = "video_generation"
+	WorkloadTypeUnknown         PerformanceWorkloadType = "unknown"
+)
+
+// EndpointPerformanceStats summarizes one workload over the last 30 minutes.
+// A nil metric means the value is unavailable.
+type EndpointPerformanceStats struct {
+	Latency      *EndpointLatencyStats    `json:"latency"`
+	Throughput   *EndpointThroughputStats `json:"throughput"`
+	RequestCount *int                     `json:"request_count"`
 }
 
 // EndpointLatencyStats represents the latency percentiles of an endpoint over
@@ -67,7 +93,8 @@ type EndpointLatencyStats struct {
 }
 
 // EndpointThroughputStats represents the throughput percentiles of an endpoint
-// over the last 30 minutes, in tokens per second.
+// over the last 30 minutes, in tokens per second. P90 is the speed that 90% of
+// requests reached or exceeded, so it is at most P50.
 type EndpointThroughputStats struct {
 	P50 float64 `json:"p50"`
 	P75 float64 `json:"p75"`
@@ -369,6 +396,27 @@ type ListUserModelsOptions struct {
 	Limit  *int `url:"limit,omitempty"`
 }
 
+// IsValidPerformanceWorkloadType reports whether workload is a known
+// PerformanceWorkloadType and returns the typed value if valid.
+func IsValidPerformanceWorkloadType(workload string) (PerformanceWorkloadType, bool) {
+	switch PerformanceWorkloadType(workload) {
+	case WorkloadType3DGeneration,
+		WorkloadTypeDecisions,
+		WorkloadTypeEmbeddings,
+		WorkloadTypeExtractions,
+		WorkloadTypeImageGeneration,
+		WorkloadTypeRerank,
+		WorkloadTypeSTT,
+		WorkloadTypeTextGeneration,
+		WorkloadTypeTTS,
+		WorkloadTypeVideoGeneration,
+		WorkloadTypeUnknown:
+		return PerformanceWorkloadType(workload), true
+	}
+
+	return "", false
+}
+
 // IsValidParameter reports whether the given parameter string is a valid
 // Parameter and returns the typed value if valid.
 func IsValidParameter(parameter string) (Parameter, bool) {
@@ -538,4 +586,3 @@ func IsValidModelRegion(region string) (ModelRegion, bool) {
 
 	return "", false
 }
-

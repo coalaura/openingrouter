@@ -199,6 +199,22 @@ func TestValidateImageEnums(t *testing.T) {
 }
 
 func TestValidateModelsEnums(t *testing.T) {
+	workloadValues := []PerformanceWorkloadType{
+		WorkloadType3DGeneration,
+		WorkloadTypeDecisions,
+		WorkloadTypeEmbeddings,
+		WorkloadTypeExtractions,
+		WorkloadTypeImageGeneration,
+		WorkloadTypeRerank,
+		WorkloadTypeSTT,
+		WorkloadTypeTextGeneration,
+		WorkloadTypeTTS,
+		WorkloadTypeVideoGeneration,
+		WorkloadTypeUnknown,
+	}
+
+	tAssertEnumValidation(t, workloadValues, IsValidPerformanceWorkloadType)
+
 	parameterValues := []Parameter{
 		ParameterTemperature,
 		ParameterTopP,
